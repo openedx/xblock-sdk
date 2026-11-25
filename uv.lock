@@ -518,8 +518,8 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 dependencies = [
-    { name = "asgiref" },
-    { name = "sqlparse" },
+    { name = "asgiref", marker = "extra == 'group-10-xblock-sdk-dev' or extra != 'group-10-xblock-sdk-django42' or extra == 'group-10-xblock-sdk-doc' or extra == 'group-10-xblock-sdk-quality' or extra == 'group-10-xblock-sdk-test'" },
+    { name = "sqlparse", marker = "extra == 'group-10-xblock-sdk-dev' or extra != 'group-10-xblock-sdk-django42' or extra == 'group-10-xblock-sdk-doc' or extra == 'group-10-xblock-sdk-quality' or extra == 'group-10-xblock-sdk-test'" },
     { name = "tzdata", marker = "sys_platform == 'win32' and extra != 'group-10-xblock-sdk-django42' or extra == 'group-10-xblock-sdk-dev' and extra == 'group-10-xblock-sdk-django42' or extra == 'group-10-xblock-sdk-django42' and (extra == 'group-10-xblock-sdk-doc' or extra == 'group-10-xblock-sdk-quality' or extra == 'group-10-xblock-sdk-test')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f3/8d/6acf296dc3bbc421d0f6b763aea6921083ae531e1c9a2b6840c1c8f3ce21/django-5.2.20.tar.gz", hash = "sha256:37a2895b4039ad388ffc8fb62603aba497b0c2fe884eb40ead3e8ad7a3ccad57", size = 10975285, upload-time = "2026-12-02T12:55:10.943Z" }
@@ -1930,6 +1930,7 @@ dependencies = [
     { name = "cookiecutter" },
     { name = "django", version = "4.2.30", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-10-xblock-sdk-django42'" },
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-10-xblock-sdk-dev' or extra != 'group-10-xblock-sdk-django42' or extra == 'group-10-xblock-sdk-doc' or extra == 'group-10-xblock-sdk-quality' or extra == 'group-10-xblock-sdk-test'" },
+    { name = "edx-opaque-keys" },
     { name = "fs-s3fs" },
     { name = "lxml" },
     { name = "pypng" },
@@ -2031,6 +2032,7 @@ test-base = [
 requires-dist = [
     { name = "cookiecutter" },
     { name = "django", specifier = ">=4.2" },
+    { name = "edx-opaque-keys" },
     { name = "fs-s3fs" },
     { name = "lxml" },
     { name = "pypng" },
