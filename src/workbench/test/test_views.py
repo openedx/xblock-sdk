@@ -7,7 +7,7 @@ import json
 import pytest
 from web_fragments.fragment import Fragment
 from webob import Response
-from xblock.core import Scope, String, XBlock
+from xblock.core import Scope, String, XBlock, XBlockAside
 from xblock.exceptions import DisallowedFileError
 from xblock.runtime import NoSuchHandlerError
 
@@ -15,7 +15,7 @@ from django.test.client import Client
 from django.urls import reverse
 
 from workbench import scenarios
-from workbench.runtime import ID_MANAGER
+from workbench.runtime import ID_MANAGER, WorkbenchRuntime
 
 pytestmark = pytest.mark.django_db
 
@@ -156,6 +156,45 @@ def test_xblock_invalid_handler_url():
     handler_url = "/handler/obviously/a/fake/handler"
     result = client.post(handler_url, '{}', 'text/json')
     assert result.status_code == 404
+
+
+@pytest.mark.parametrize("handler_url", [
+    # A valid usage key that doesn't belong to any scenario
+    "/handler/block-v1:workbench+no-such-scenario+run+type@html+block@d0.u0/send_it_back/",
+    # A malformed aside usage key
+    "/aside_handler/not-a-usage-key/send_it_back/",
+    # A valid aside usage key that doesn't belong to any scenario
+    "/aside_handler/aside-usage-v2:block-v1$:workbench+no-such-scenario+run+type@html+block@d0.u0::aside/x/",
+])
+def test_unknown_usage_handler_url(handler_url):
+    client = Client()
+    result = client.post(handler_url, '{}', 'text/json')
+    assert result.status_code == 404
+
+
+class AsideWithHandler(XBlockAside):
+    """A bare-bone XBlockAside with one json handler."""
+
+    @XBlock.json_handler
+    def echo_usage_id(self, _data, suffix=''):  # pylint: disable=unused-argument
+        """Return the aside's usage id, as the runtime resolved it."""
+        return {'usage_id': str(self.scope_ids.usage_id)}
+
+
+@XBlockAside.register_temp_plugin(AsideWithHandler, 'aside_with_handler')
+@temp_scenario(XBlockWithoutHandler, 'aside_scenario')
+def test_aside_handler():
+    # Posting to a real aside's handler_url parses the AsideUsageKeyV2 back
+    # out of the url and dispatches to the aside's handler.
+    runtime = WorkbenchRuntime('student')
+    block = runtime.get_block(ID_MANAGER.last_created_usage_id())
+    aside = runtime.get_aside_of_type(block, 'aside_with_handler')
+    handler_url = runtime.handler_url(aside, 'echo_usage_id')
+
+    client = Client()
+    response = client.post(handler_url, '{}', 'text/json')
+    assert response.status_code == 200
+    assert json.loads(response.content.decode('utf-8')) == {'usage_id': str(aside.scope_ids.usage_id)}
 
 
 class XBlockWithHandlers(XBlock):
