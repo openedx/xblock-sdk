@@ -131,8 +131,7 @@ class XBlockState(models.Model):
             scope=block_scope_name,
             scope_id=key.block_scope_id,
             user_id=key.user_id,
-            scenario=scenario,
-            tag=tag,
+            defaults={"scenario": scenario, "tag": tag},
         )
         return record
 

@@ -43,8 +43,8 @@ class TestScenarioIds(TestCase):
         first = self.id_mgr.create_definition("my_block")
         second = self.id_mgr.create_definition("my_block")
         self.assertNotEqual(first, second)
-        self.assertEqual(self.id_mgr.create_usage(first).block_id, "d0.u0")
-        self.assertEqual(self.id_mgr.create_usage(second).block_id, "d1.u0")
+        self.assertEqual(self.id_mgr.create_usage(first).block_id, "my_block.d0.u0")
+        self.assertEqual(self.id_mgr.create_usage(second).block_id, "my_block.d1.u0")
 
     def test_definitions_are_stable(self):
         # Reloading the scenarios must give the same ids, so stored content-scoped state is found again.
@@ -63,7 +63,7 @@ class TestScenarioIds(TestCase):
         plain = self.id_mgr.create_definition("my_block")
         slugged = self.id_mgr.create_definition("my_block", "my_slug")
         self.assertNotEqual(plain, slugged)
-        self.assertEqual(self.id_mgr.create_usage(slugged).block_id, "my_slug.d0.u0")
+        self.assertEqual(self.id_mgr.create_usage(slugged).block_id, "my_block.my_slug.d0.u0")
 
     def test_scenario_support(self):
         default_definition = self.id_mgr.create_definition("my_block")
@@ -74,7 +74,7 @@ class TestScenarioIds(TestCase):
         scenario_definition = self.id_mgr.create_definition("my_block")
         self.assertNotEqual(scenario_definition, default_definition)
         self.assertEqual(self.id_mgr.get_scenario(scenario_definition), "my_scenario")
-        self.assertEqual(self.id_mgr.create_usage(scenario_definition).block_id, "d0.u0")
+        self.assertEqual(self.id_mgr.create_usage(scenario_definition).block_id, "my_block.d0.u0")
 
         self.id_mgr.set_scenario("another_scenario")
         another_definition = self.id_mgr.create_definition("my_block")
@@ -93,7 +93,7 @@ class TestScenarioIds(TestCase):
         usage_id = self.id_mgr.create_usage(definition_id)
         self.assertIsInstance(usage_id, UsageKey)
         self.assertEqual(
-            str(usage_id), "block-v1:workbench+my_scenario+run+type@my_block+block@d0.u0"
+            str(usage_id), "block-v1:workbench+my_scenario+run+type@my_block+block@my_block.d0.u0"
         )
         self.assertEqual(usage_id.block_type, "my_block")
         self.assertEqual(usage_id.course_key, CourseLocator("workbench", "my_scenario", "run"))
@@ -101,15 +101,21 @@ class TestScenarioIds(TestCase):
 
         second_usage_id = self.id_mgr.create_usage(definition_id)
         self.assertEqual(
-            str(second_usage_id), "block-v1:workbench+my_scenario+run+type@my_block+block@d0.u1"
+            str(second_usage_id), "block-v1:workbench+my_scenario+run+type@my_block+block@my_block.d0.u1"
         )
         self.assertEqual(self.id_mgr.last_created_usage_id(), second_usage_id)
+
+    def test_usage_html_ids_are_unique_across_block_types(self):
+        # Blocks of different types are numbered separately, so the block type keeps their DOM ids apart.
+        first = self.id_mgr.create_usage(self.id_mgr.create_definition("my_block"))
+        second = self.id_mgr.create_usage(self.id_mgr.create_definition("other_block"))
+        self.assertNotEqual(first.html_id(), second.html_id())
 
     def test_usages_with_slug(self):
         definition_id = self.id_mgr.create_definition("my_block", "my_slug")
         self.assertEqual(
             str(self.id_mgr.create_usage(definition_id)),
-            "block-v1:workbench+default+run+type@my_block+block@my_slug.d0.u0",
+            "block-v1:workbench+default+run+type@my_block+block@my_block.my_slug.d0.u0",
         )
 
     def test_usage_round_trips_through_string(self):
@@ -215,6 +221,19 @@ class TestKVStore(TestCase):
         self.assertEqual(record.scope_id, str(key.block_scope_id))
         self.assertEqual(record.scenario, "my_scenario")
         self.assertEqual(record.tag, "my_block")
+
+    @pytest.mark.django_db
+    def test_definition_key_storage_without_scenario(self):
+        # A definition key the ID manager doesn't know must still find the row saved under its scenario.
+        id_mgr = ScenarioIdManager()
+        id_mgr.set_scenario("my_scenario")
+        key = self.key._replace(block_scope_id=id_mgr.create_definition("my_block"))
+
+        with mock.patch("workbench.runtime.ID_MANAGER", id_mgr):
+            self.kvs.set(key, 7)
+        self.assertTrue(self.kvs.has(key))
+        self.assertEqual(self.kvs.get(key), 7)
+        self.assertEqual(XBlockState.objects.filter(scope="definition", user_id="rusty").count(), 1)
 
     @pytest.mark.django_db
     def test_usage_key_storage(self):

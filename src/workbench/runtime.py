@@ -145,9 +145,9 @@ class ScenarioIdManager(IdReader, IdGenerator):
 
     Usage ids are `BlockUsageLocator` keys in a fake course named after the scenario::
 
-      block-v1:workbench+{scenario-slug}+run+type@{block_type}+block@({slug}.)d{def #}.u{usage #}
+      block-v1:workbench+{scenario-slug}+run+type@{block_type}+block@{block_type}.({slug}.)d{def #}.u{usage #}
 
-    So an example: block-v1:workbench+a-little-html+run+type@html+block@d0.u0
+    So an example: block-v1:workbench+a-little-html+run+type@html+block@html.d0.u0
 
     Aside ids are `AsideDefinitionKeyV2` and `AsideUsageKeyV2` keys wrapping the
     ids of the block they decorate.
@@ -193,7 +193,7 @@ class ScenarioIdManager(IdReader, IdGenerator):
         usage_id = BlockUsageLocator(
             CourseLocator(self.ORG, scenario, self.RUN),
             block_type=block_type,
-            block_id=f"{def_local_id}.u{next(id_seq)}",
+            block_id=f"{block_type}.{def_local_id}.u{next(id_seq)}",
         )
         self._usages[usage_id] = def_id
 
